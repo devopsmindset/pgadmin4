@@ -48,7 +48,8 @@
                margin-bottom: 8px; }
     .request .label { font-weight: 600; }
     .request .meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
-    .request a.button { background: transparent; color: var(--accent);
+    .buttons { display: flex; gap: 8px; align-items: center; }
+    a.button, .request a.button { background: transparent; color: var(--accent);
                         border: 1px solid var(--accent); border-radius: 6px; padding: 7px 14px;
                         text-decoration: none; white-space: nowrap; }
     .hidden { display: none; }
@@ -88,9 +89,12 @@
         {% if role.error %}<div class="why">{{ role.error }}</div>{% endif %}
         {% for group, url in role.manage %}<div class="access">{{ _('You have this role through %(g)s.', g=group) }} <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ _('Review or remove this access') }}</a></div>{% endfor %}
       </div>
-      <button type="submit" {% if role.error or role.locked %}disabled{% endif %}>
-        {% if role.selected %}{{ _('Renew') }}{% else %}{{ _('Use this role') }}{% endif %}
-      </button>
+      <div class="buttons">
+        {% if role.manage %}<a class="button" href="{{ role.manage[0][1] }}" target="_blank" rel="noopener noreferrer" title="{{ _('Review or remove your access to %(g)s', g=role.manage[0][0]) }}">{{ _('Manage access') }}</a>{% endif %}
+        <button type="submit" {% if role.error or role.locked %}disabled{% endif %}>
+          {% if role.selected %}{{ _('Renew') }}{% else %}{{ _('Use this role') }}{% endif %}
+        </button>
+      </div>
     </form>
   {% endfor %}
   </div>
@@ -105,7 +109,7 @@
         {% if request.description %}<div class="meta">{{ request.description }}</div>{% endif %}
         <div class="meta">{{ _('Account') }} {{ request.account }} &middot; {{ request.name }} &middot; {{ _('group %(g)s', g=request.group) }}</div>
       </div>
-      <a class="button" href="{{ request.url }}" target="_blank" rel="noopener noreferrer">{{ _('Request access') }}</a>
+      {% if request.url %}<a class="button" href="{{ request.url }}" target="_blank" rel="noopener noreferrer">{{ _('Request access') }}</a>{% else %}<span class="meta">{{ _('Ask your pgAdmin administrator how to request this group.') }}</span>{% endif %}
     </div>
   {% endfor %}
   {% endif %}

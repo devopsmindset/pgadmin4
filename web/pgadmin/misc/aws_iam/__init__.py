@@ -73,8 +73,9 @@ def _render(error=None, status=200):
         'description': role['description'],
         'account': role['account'],
         'name': role['name'],
-        'group': access['request'][0],
-        'url': access['request'][1],
+        'group': access['request'][0] if access['request'] else
+        ', '.join(role['claim_values']),
+        'url': access['request'][1] if access['request'] else None,
     } for role in requestable
         for access in [aws_iam.role_access(role, claims)]]
     return render_template(

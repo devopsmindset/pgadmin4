@@ -276,11 +276,12 @@ def candidate_roles(claims):
 
 
 def requestable_roles(claims):
-    """The configured roles the token does not satisfy, but which can be
-    requested: one of their claim values has an access request link."""
+    """The configured roles the token does not satisfy, which the user can
+    get by joining one of their claim_values (whether or not a request link
+    is configured for it)."""
     offered = candidate_roles(claims)
     return [role for role in configured_roles()
-            if role not in offered and role_access(role, claims)['request']]
+            if role not in offered and role['claim_values']]
 
 
 def _access_url(setting, claim_value):

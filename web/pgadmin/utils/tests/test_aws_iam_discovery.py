@@ -152,11 +152,13 @@ class TestAccessLinks(_Base, BaseTestGenerator):
         self.assertEqual(access['manage'], [])
         self.assertEqual([r['id'] for r in
                           aws_iam.requestable_roles(self.claims)], ['app-rw'])
-        # Only http(s) URLs, and only claim values with an entitlement.
+        # Only http(s) URLs, and only claim values with an entitlement. The
+        # role is still listed as requestable, without a link.
         with patch.object(config, 'AWS_IAM_REQUEST_ACCESS_URL',
                           'javascript:alert({entitlement})'):
             self.assertIsNone(aws_iam.role_access(rw, self.claims)['request'])
-            self.assertEqual(aws_iam.requestable_roles(self.claims), [])
+            self.assertEqual([r['id'] for r in aws_iam.requestable_roles(
+                self.claims)], ['app-rw'])
         with patch.object(config, 'AWS_IAM_ACCESS_GROUPS', {}):
             self.assertIsNone(aws_iam.role_access(rw, self.claims)['request'])
 
@@ -278,3 +280,20 @@ class TestRoleSelectorShowsAccessLinks(_Base, BaseTestGenerator):
         self.assertIn('href="https://idm.example.com/view?entitlement=aw1'
                       '&amp;action=subscribe"', html)
         self.assertIn('rel="noopener noreferrer"', html)
+        # A visible button on the role the user has.
+        self.assertIn('>Manage access</a>', html)
+        # A role without a request link is still listed.
+        with self.app.test_request_context(), \
+                patch.object(aws_iam_views, 'current_user', self.user), \
+                patch.object(aws_iam_views, 'get_logout_url',
+                             return_value='/logout'), \
+                patch.object(aws_iam, 'available_roles',
+                             return_value=[(ro, None)]), \
+                patch.object(aws_iam, 'credentials_info',
+                             return_value=None), \
+                patch.object(config, 'AWS_IAM_ACCESS_GROUPS',
+                             {'db_readonly': 'ent/ro'}):
+            html, status = aws_iam_views._render()
+        self.assertIn('Roles you can request', html)
+        self.assertIn('App (write)', html)
+        self.assertIn('Ask your pgAdmin administrator how to request', html)
