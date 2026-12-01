@@ -18,7 +18,7 @@ from flask_security import current_user
 
 from pgadmin.authenticate import get_logout_url
 from pgadmin.user_login_check import pga_login_required
-from pgadmin.utils import PgAdminModule, aws_iam
+from pgadmin.utils import PgAdminModule, aws_iam, aws_iam_discovery
 from pgadmin.utils.ajax import make_json_response
 from pgadmin.utils.csrf import pgCSRFProtect
 
@@ -41,9 +41,11 @@ def _expiry_text(info):
 
 
 def _render(error=None, status=200):
-    roles, identity_error = [], None
+    roles, requestable, claims, identity_error = [], [], {}, None
     try:
         roles = aws_iam.available_roles()
+        _token, claims = aws_iam.web_identity()
+        requestable = aws_iam.requestable_roles(claims)
     except aws_iam.AwsIamError as e:
         identity_error = str(e)
     selected = aws_iam.selected_role()
@@ -63,11 +65,23 @@ def _render(error=None, status=200):
             'locked': locked and not is_selected,
             'expires': _expiry_text(aws_iam.credentials_info(role))
             if not refusal else None,
+            'discover': role['discover'],
+            'manage': aws_iam.role_access(role, claims)['manage'],
         })
+    requests = [{
+        'label': role['label'],
+        'description': role['description'],
+        'account': role['account'],
+        'name': role['name'],
+        'group': access['request'][0],
+        'url': access['request'][1],
+    } for role in requestable
+        for access in [aws_iam.role_access(role, claims)]]
     return render_template(
         'aws_iam/role.html',
         username=current_user.username,
         roles=entries,
+        requests=requests,
         usable=sum(1 for e in entries if not e['error']),
         selected=selected,
         locked=locked,
@@ -100,6 +114,8 @@ def role_select():
         aws_iam.select_role(role_id)
     except aws_iam.AwsIamError as e:
         return _render(error=str(e), status=400)
+    # The databases a discovering role reaches, before the tree loads.
+    aws_iam_discovery.sync_servers(force=True)
     return redirect(url_for('browser.index'))
 
 

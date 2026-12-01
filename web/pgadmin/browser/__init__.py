@@ -70,7 +70,7 @@ from pgadmin.utils.constants import MIMETYPE_APP_JS, PGADMIN_NODE, \
 from pgadmin.authenticate import AuthSourceManager
 from pgadmin.utils.exception import CryptKeyMissing
 from pgadmin.utils.passexec import get_server_passexec_choices
-from pgadmin.utils import aws_iam
+from pgadmin.utils import aws_iam, aws_iam_discovery
 
 from pgadmin.user_login_check import pga_login_required
 
@@ -411,6 +411,8 @@ def index():
     # before the main window opens (unless only one role is usable).
     if aws_iam.selection_required():
         return redirect(url_for('aws_iam.role'))
+    # Keep the databases the session's role discovers up to date.
+    aws_iam_discovery.sync_servers()
 
     # Check the browser is a supported version
     # NOTE: If the checks here are updated, make sure the supported versions

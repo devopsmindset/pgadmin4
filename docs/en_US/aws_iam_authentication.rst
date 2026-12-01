@@ -132,6 +132,41 @@ role has a *db_user*), and the *SSL mode* to *require*, *verify-ca* or
 SSL. Tokens are generated for each new connection and reused for up to
 ``AWS_IAM_RDS_TOKEN_REUSE_SECONDS``.
 
+Discovering the databases
+*************************
+
+A role with ``'discover': True`` (it also needs a ``db_user``) lists, with its
+own credentials, the PostgreSQL instances of its account that have IAM database
+authentication enabled, in its ``discover_regions`` (or its ``region``, or
+``AWS_IAM_DEFAULT_REGION``). The role needs ``rds:DescribeDBInstances``. When
+such a role is the session's role, those instances appear as the user's servers
+in the ``AWS_IAM_DISCOVERY_GROUP`` server group (*AWS RDS (discovered)*),
+connecting with the session's role as its ``db_user`` and with
+``AWS_IAM_DISCOVERY_CONNECTION_PARAMS`` (``sslmode`` *require* by default).
+
+The list is brought up to date when a role is chosen, and when the main window
+opens, at most every ``AWS_IAM_DISCOVERY_REFRESH_SECONDS`` (300). The servers
+pgAdmin adds this way are its own: they are removed when the instance is gone,
+or when the session's role does not discover. The user's other servers are
+never changed, and a region that cannot be listed keeps its servers.
+
+Requesting access
+*****************
+
+The role selector can link to the place where access is requested:
+
+* For a role the user's token does not qualify for, under *Roles you can
+  request*, a *Request access* link.
+* For a role the user has, a link to review or give up that access, for each
+  of the role's claim values the user has.
+
+``AWS_IAM_ACCESS_GROUPS`` maps claim values (the roles' ``claim_values``, such
+as group names) to the identifier the links need. It replaces
+``{entitlement}`` in ``AWS_IAM_REQUEST_ACCESS_URL`` and
+``AWS_IAM_MANAGE_ACCESS_URL``, and the claim value replaces ``{group}``. Only
+``http`` and ``https`` URLs are used. After access is granted or removed, the
+user logs out and in again, so that the new identity token carries it.
+
 Example
 *******
 
@@ -157,4 +192,15 @@ with group names in the *amr* claim:
         {'id': 'billing-rw', 'label': 'Billing (read/write)',
          'arn': 'arn:aws:iam::111111111111:role/billing-db-rw',
          'claim_values': ['billing-admins'], 'db_user': 'app_rw'},
+        # Every database of the account that has IAM authentication,
+        # discovered, as the user every database has.
+        {'id': 'all-ro', 'label': 'All databases (read only)',
+         'arn': 'arn:aws:iam::111111111111:role/all-db-ro',
+         'claim_values': ['db-readers'], 'db_user': 'all_db_ro',
+         'discover': True, 'discover_regions': ['eu-central-1']},
     ]
+    AWS_IAM_ACCESS_GROUPS = {'billing-developers': '0a73...', 'db-readers': '0a74...'}
+    AWS_IAM_REQUEST_ACCESS_URL = (
+        'https://idm.example.com/request?entitlement={entitlement}')
+    AWS_IAM_MANAGE_ACCESS_URL = (
+        'https://idm.example.com/view?entitlement={entitlement}')

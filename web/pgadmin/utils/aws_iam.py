@@ -35,6 +35,7 @@ Temporary credentials and tokens are kept in memory only.
 import re
 import threading
 import time
+from urllib.parse import quote
 
 from flask import current_app, session
 from flask_babel import gettext
@@ -60,6 +61,7 @@ _ROLE_ID_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$')
 _RDS_HOST_REGION_RE = re.compile(
     r'\.([a-z]{2}(?:-[a-z]+)+-\d+)\.rds\.amazonaws\.com(?:\.cn)?\.?$')
 _SESSION_NAME_BAD_CHARS = re.compile(r'[^\w+=,.@-]')
+_REGION_RE = re.compile(r'^[a-z]{2}(?:-[a-z]+)+-\d+$')
 
 
 class AwsIamError(Exception):
@@ -97,6 +99,17 @@ def _iter_role_entries():
         if db_user is not None and not _valid_db_user_template(db_user):
             yield None, 'invalid db_user for {0!r}'.format(role_id)
             continue
+        discover = bool(entry.get('discover'))
+        regions = entry.get('discover_regions') or []
+        if isinstance(regions, str):
+            regions = [regions]
+        if discover and (
+                not db_user or not isinstance(regions, (list, tuple)) or
+                not all(isinstance(r, str) and _REGION_RE.match(r)
+                        for r in regions)):
+            yield None, ('discover needs db_user and valid '
+                         'discover_regions for {0!r}').format(role_id)
+            continue
         seen.add(role_id)
         yield {
             'id': role_id,
@@ -108,6 +121,8 @@ def _iter_role_entries():
             'region': entry.get('region') or None,
             'claim_values': claim_values,
             'db_user': db_user,
+            'discover': discover,
+            'discover_regions': list(regions),
         }, None
 
 
@@ -258,6 +273,55 @@ def candidate_roles(claims):
     return [role for role in configured_roles()
             if not role['claim_values'] or values is None or
             values.intersection(role['claim_values'])]
+
+
+def requestable_roles(claims):
+    """The configured roles the token does not satisfy, but which can be
+    requested: one of their claim values has an access request link."""
+    offered = candidate_roles(claims)
+    return [role for role in configured_roles()
+            if role not in offered and role_access(role, claims)['request']]
+
+
+def _access_url(setting, claim_value):
+    """The URL of setting for claim_value, from AWS_IAM_ACCESS_GROUPS, or
+    None. Only http(s) URLs are used."""
+    template = getattr(config, setting, None)
+    groups = getattr(config, 'AWS_IAM_ACCESS_GROUPS', None) or {}
+    entitlement = groups.get(claim_value)
+    if not isinstance(template, str) or \
+            not isinstance(entitlement, str) or \
+            not template.lower().startswith(('https://', 'http://')):
+        return None
+    try:
+        return template.format(entitlement=quote(entitlement, safe=''),
+                               group=quote(claim_value, safe=''))
+    except (KeyError, IndexError, ValueError):
+        return None
+
+
+def role_access(role, claims):
+    """Links to change the user's access to role (AWS_IAM_ACCESS_GROUPS):
+    {'request': (claim value, URL) to ask for it when the token does not
+    satisfy its claim_values, or None; 'manage': [(claim value, URL)] for
+    each of its claim values the user has, to review or give it up}."""
+    values = _claim_values(claims) or set()
+    has_role = bool(values.intersection(role['claim_values']))
+    request = None
+    if role['claim_values'] and not has_role:
+        for value in role['claim_values']:
+            url = _access_url('AWS_IAM_REQUEST_ACCESS_URL', value)
+            if url:
+                request = (value, url)
+                break
+    manage = []
+    for value in role['claim_values']:
+        if value not in values:
+            continue
+        url = _access_url('AWS_IAM_MANAGE_ACCESS_URL', value)
+        if url:
+            manage.append((value, url))
+    return {'request': request, 'manage': manage}
 
 
 _clients_lock = threading.Lock()

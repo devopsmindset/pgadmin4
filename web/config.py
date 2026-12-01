@@ -1231,6 +1231,11 @@ SERVER_PASSEXEC_ENV_PASSTHROUGH = []
 #   'db_user'      optional database user the role connects as, replacing
 #                  the server's user name; may contain {username} (the
 #                  pgAdmin user name) or {local_username} (before the '@')
+#   'discover'     optional, True: list the databases the role can reach and
+#                  show them as servers (see AWS_IAM_DISCOVERY_* below);
+#                  needs 'db_user'
+#   'discover_regions'  optional list of regions to list them in (default:
+#                  the role's region, or AWS_IAM_DEFAULT_REGION)
 #
 # e.g. one server entry per database, used read-only or read-write
 # depending on the role chosen at login:
@@ -1280,6 +1285,37 @@ AWS_IAM_DEFAULT_REGION = None
 # How long a generated RDS token is reused for new connections, in seconds.
 # RDS tokens are valid for 15 minutes.
 AWS_IAM_RDS_TOKEN_REUSE_SECONDS = 600
+
+# Database discovery. When the session's role has 'discover', pgAdmin lists
+# with its credentials (rds:DescribeDBInstances) the PostgreSQL instances of
+# its account that have IAM database authentication enabled, and shows them
+# as the user's servers in this server group, connecting as the role's
+# db_user. They are brought up to date when a role is chosen and when the
+# main window opens (at most every AWS_IAM_DISCOVERY_REFRESH_SECONDS). The
+# servers pgAdmin adds this way are its own: they are removed when the
+# instance is gone or the session's role does not discover; the user's
+# other servers are never touched.
+AWS_IAM_DISCOVERY_GROUP = 'AWS RDS (discovered)'
+AWS_IAM_DISCOVERY_REFRESH_SECONDS = 300
+# Connection parameters of the servers added (AWS IAM needs SSL).
+AWS_IAM_DISCOVERY_CONNECTION_PARAMS = {'sslmode': 'require',
+                                       'connect_timeout': 10}
+
+# Access requests. The role selector shows, for a role the user's token does
+# not qualify for, a link to request access, and for a role it does, a link
+# to review or give up that access. AWS_IAM_ACCESS_GROUPS maps claim values
+# (those in the roles' claim_values, e.g. group names) to the identifier the
+# URLs need, which replaces {entitlement} ({group} is the claim value).
+# Only http(s) URLs are used. e.g. for groups managed in SailPoint IdentityIQ:
+#   AWS_IAM_ACCESS_GROUPS = {'billing-readers': '0a73d9...'}
+#   AWS_IAM_REQUEST_ACCESS_URL = ('https://idm.example.com/identityiq/plugins/'
+#       'pluginPage.jsf?pn=ViewGroups&entitlement={entitlement}'
+#       '&action=subscribe')
+#   AWS_IAM_MANAGE_ACCESS_URL = ('https://idm.example.com/identityiq/plugins/'
+#       'pluginPage.jsf?pn=ViewGroups&entitlement={entitlement}')
+AWS_IAM_ACCESS_GROUPS = {}
+AWS_IAM_REQUEST_ACCESS_URL = None
+AWS_IAM_MANAGE_ACCESS_URL = None
 
 #############################################################################
 # SERVER_MODE_ALLOWED_SERVICES lists the libpq service names that a server

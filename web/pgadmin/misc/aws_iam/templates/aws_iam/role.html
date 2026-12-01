@@ -40,6 +40,17 @@
                       cursor: default; }
     .actions { display: flex; justify-content: space-between; margin-top: 20px; }
     .link { color: var(--accent); text-decoration: none; border: 1px solid transparent; }
+    .access { font-size: 12px; margin-top: 4px; }
+    .access a { color: var(--accent); }
+    h2 { font-size: 15px; margin: 28px 0 4px; }
+    .request { display: flex; gap: 12px; align-items: center; justify-content: space-between;
+               border: 1px dashed var(--border); border-radius: 8px; padding: 12px 14px;
+               margin-bottom: 8px; }
+    .request .label { font-weight: 600; }
+    .request .meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .request a.button { background: transparent; color: var(--accent);
+                        border: 1px solid var(--accent); border-radius: 6px; padding: 7px 14px;
+                        text-decoration: none; white-space: nowrap; }
     .hidden { display: none; }
   </style>
 </head>
@@ -51,7 +62,9 @@
   {% if error %}<div class="banner" role="alert">{{ error }}</div>{% endif %}
   {% if locked %}<div class="note">{{ _('The role is chosen once per session. Log out and in again to use another one.') }}</div>{% elif selected %}<div class="note">{{ _('Switching role closes the database connections made with the current one.') }}</div>{% endif %}
 
-  {% if not roles %}
+  {% if not roles and requests %}
+    <div class="note">{{ _('None of the AWS roles is available to your login yet. Request one of the roles below.') }}</div>
+  {% elif not roles %}
     <div class="note">{{ _('No AWS role is configured for your login. Ask your pgAdmin administrator for access.') }}</div>
   {% elif usable == 0 %}
     <div class="note">{{ _('None of the AWS roles can be used with your login at the moment. The reason is shown under each role.') }}</div>
@@ -71,8 +84,9 @@
       <div>
         <div class="label">{{ role.label }}{% if role.selected %}<span class="badge">{{ _('current') }}</span>{% endif %}</div>
         {% if role.description %}<div class="meta">{{ role.description }}</div>{% endif %}
-        <div class="meta">{{ _('Account') }} {{ role.account }} &middot; {{ role.name }}{% if role.db_user %} &middot; {{ _('connects as %(u)s', u=role.db_user) }}{% endif %}{% if role.expires %} &middot; {{ _('credentials until %(t)s', t=role.expires) }}{% endif %}</div>
+        <div class="meta">{{ _('Account') }} {{ role.account }} &middot; {{ role.name }}{% if role.db_user %} &middot; {{ _('connects as %(u)s', u=role.db_user) }}{% endif %}{% if role.discover %} &middot; {{ _('finds the databases of the account') }}{% endif %}{% if role.expires %} &middot; {{ _('credentials until %(t)s', t=role.expires) }}{% endif %}</div>
         {% if role.error %}<div class="why">{{ role.error }}</div>{% endif %}
+        {% for group, url in role.manage %}<div class="access">{{ _('You have this role through %(g)s.', g=group) }} <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ _('Review or remove this access') }}</a></div>{% endfor %}
       </div>
       <button type="submit" {% if role.error or role.locked %}disabled{% endif %}>
         {% if role.selected %}{{ _('Renew') }}{% else %}{{ _('Use this role') }}{% endif %}
@@ -80,6 +94,21 @@
     </form>
   {% endfor %}
   </div>
+
+  {% if requests %}
+  <h2>{{ _('Roles you can request') }}</h2>
+  <p class="sub">{{ _('You are not in the group these roles need. Request access, and once it is granted log out and in again to use them.') }}</p>
+  {% for request in requests %}
+    <div class="request">
+      <div>
+        <div class="label">{{ request.label }}</div>
+        {% if request.description %}<div class="meta">{{ request.description }}</div>{% endif %}
+        <div class="meta">{{ _('Account') }} {{ request.account }} &middot; {{ request.name }} &middot; {{ _('group %(g)s', g=request.group) }}</div>
+      </div>
+      <a class="button" href="{{ request.url }}" target="_blank" rel="noopener noreferrer">{{ _('Request access') }}</a>
+    </div>
+  {% endfor %}
+  {% endif %}
 
   <div class="actions">
     <a class="link" href="{{ logout_url }}">{{ _('Log out') }}</a>
