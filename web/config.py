@@ -1302,8 +1302,8 @@ AWS_IAM_DISCOVERY_CONNECTION_PARAMS = {'sslmode': 'require',
                                        'connect_timeout': 10}
 
 # Access requests. The role selector shows, for a role the user's token does
-# not qualify for, a link to request access, and for a role it does, a link
-# to review or give up that access. AWS_IAM_ACCESS_GROUPS maps claim values
+# not qualify for, a link to request access, and for a role it does, a
+# button to give that access up. AWS_IAM_ACCESS_GROUPS maps claim values
 # (those in the roles' claim_values, e.g. group names) to the identifier the
 # URLs need, which replaces {entitlement} ({group} is the claim value).
 # Only http(s) URLs are used. e.g. for groups managed in SailPoint IdentityIQ:
@@ -1311,11 +1311,12 @@ AWS_IAM_DISCOVERY_CONNECTION_PARAMS = {'sslmode': 'require',
 #   AWS_IAM_REQUEST_ACCESS_URL = ('https://idm.example.com/identityiq/plugins/'
 #       'pluginPage.jsf?pn=ViewGroups&entitlement={entitlement}'
 #       '&action=subscribe')
-#   AWS_IAM_MANAGE_ACCESS_URL = ('https://idm.example.com/identityiq/plugins/'
-#       'pluginPage.jsf?pn=ViewGroups&entitlement={entitlement}')
+#   AWS_IAM_REMOVE_ACCESS_URL = ('https://idm.example.com/identityiq/plugins/'
+#       'pluginPage.jsf?pn=ViewGroups&entitlement={entitlement}'
+#       '&action=unsubscribe')
 AWS_IAM_ACCESS_GROUPS = {}
 AWS_IAM_REQUEST_ACCESS_URL = None
-AWS_IAM_MANAGE_ACCESS_URL = None
+AWS_IAM_REMOVE_ACCESS_URL = None
 
 #############################################################################
 # SERVER_MODE_ALLOWED_SERVICES lists the libpq service names that a server

@@ -157,13 +157,13 @@ The role selector can link to the place where access is requested:
 
 * For a role the user's token does not qualify for, under *Roles you can
   request*, a *Request access* link.
-* For a role the user has, a link to review or give up that access, for each
-  of the role's claim values the user has.
+* For a role the user has, a *Remove access* button, which asks for
+  confirmation first, and a line naming the group the role comes from.
 
 ``AWS_IAM_ACCESS_GROUPS`` maps claim values (the roles' ``claim_values``, such
 as group names) to the identifier the links need. It replaces
 ``{entitlement}`` in ``AWS_IAM_REQUEST_ACCESS_URL`` and
-``AWS_IAM_MANAGE_ACCESS_URL``, and the claim value replaces ``{group}``. Only
+``AWS_IAM_REMOVE_ACCESS_URL``, and the claim value replaces ``{group}``. Only
 ``http`` and ``https`` URLs are used. After access is granted or removed, the
 user logs out and in again, so that the new identity token carries it.
 
@@ -202,5 +202,5 @@ with group names in the *amr* claim:
     AWS_IAM_ACCESS_GROUPS = {'billing-developers': '0a73...', 'db-readers': '0a74...'}
     AWS_IAM_REQUEST_ACCESS_URL = (
         'https://idm.example.com/request?entitlement={entitlement}')
-    AWS_IAM_MANAGE_ACCESS_URL = (
-        'https://idm.example.com/view?entitlement={entitlement}')
+    AWS_IAM_REMOVE_ACCESS_URL = (
+        'https://idm.example.com/remove?entitlement={entitlement}')

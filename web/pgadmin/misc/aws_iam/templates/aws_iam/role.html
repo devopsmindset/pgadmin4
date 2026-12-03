@@ -87,10 +87,10 @@
         {% if role.description %}<div class="meta">{{ role.description }}</div>{% endif %}
         <div class="meta">{{ _('Account') }} {{ role.account }} &middot; {{ role.name }}{% if role.db_user %} &middot; {{ _('connects as %(u)s', u=role.db_user) }}{% endif %}{% if role.discover %} &middot; {{ _('finds the databases of the account') }}{% endif %}{% if role.expires %} &middot; {{ _('credentials until %(t)s', t=role.expires) }}{% endif %}</div>
         {% if role.error %}<div class="why">{{ role.error }}</div>{% endif %}
-        {% for group, url in role.manage %}<div class="access">{{ _('You have this role through %(g)s.', g=group) }} <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ _('Review or remove this access') }}</a></div>{% endfor %}
+        {% if role.groups %}<div class="access">{{ _('You have this role through %(g)s.', g=role.groups|join(', ')) }}</div>{% endif %}
       </div>
       <div class="buttons">
-        {% if role.manage %}<a class="button" href="{{ role.manage[0][1] }}" target="_blank" rel="noopener noreferrer" title="{{ _('Review or remove your access to %(g)s', g=role.manage[0][0]) }}">{{ _('Manage access') }}</a>{% endif %}
+        {% if role.remove %}<a class="button remove-access" href="{{ role.remove[0][1] }}" target="_blank" rel="noopener noreferrer" data-group="{{ role.remove[0][0] }}" title="{{ _('Leave %(g)s in the access request system', g=role.remove[0][0]) }}">{{ _('Remove access') }}</a>{% endif %}
         <button type="submit" {% if role.error or role.locked %}disabled{% endif %}>
           {% if role.selected %}{{ _('Renew') }}{% else %}{{ _('Use this role') }}{% endif %}
         </button>
@@ -119,6 +119,16 @@
     {% if selected %}<a class="link" href="{{ browser_url }}">{{ _('Continue as %(r)s', r=selected.label) }} &rarr;</a>{% endif %}
   </div>
 </main>
+<script nonce="{{ csp_nonce }}">
+  // Removing access cannot be undone from here: confirm before opening the request.
+  document.querySelectorAll('a.remove-access').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      if (!window.confirm({{ _('This opens a request to remove you from GROUP. You will lose the roles it gives once it is processed. Continue?')|tojson }}.replace('GROUP', a.dataset.group))) {
+        e.preventDefault();
+      }
+    });
+  });
+</script>
 {% if roles|length > 5 %}
 <script nonce="{{ csp_nonce }}">
   document.getElementById('filter').addEventListener('input', function (e) {

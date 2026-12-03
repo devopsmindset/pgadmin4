@@ -41,7 +41,7 @@ ACCESS = {
     'AWS_IAM_REQUEST_ACCESS_URL':
         'https://idm.example.com/view?entitlement={entitlement}'
         '&action=subscribe',
-    'AWS_IAM_MANAGE_ACCESS_URL':
+    'AWS_IAM_REMOVE_ACCESS_URL':
         'https://idm.example.com/view?entitlement={entitlement}',
 }
 
@@ -137,11 +137,11 @@ class TestAccessLinks(_Base, BaseTestGenerator):
     def runTest(self):
         ro = aws_iam.find_role('account-ro')
         rw = aws_iam.find_role('app-rw')
-        # The user has account-ro through db_readonly: a link to manage it,
+        # The user has account-ro through db_readonly: a link to give it up,
         # none to request it; the entitlement is URL-encoded.
         access = aws_iam.role_access(ro, self.claims)
         self.assertIsNone(access['request'])
-        self.assertEqual(access['manage'], [
+        self.assertEqual(access['remove'], [
             ('db_readonly',
              'https://idm.example.com/view?entitlement=ent%2Fro')])
         # app-rw is not theirs: it can be requested.
@@ -149,7 +149,7 @@ class TestAccessLinks(_Base, BaseTestGenerator):
         self.assertEqual(access['request'], (
             'app_writers',
             'https://idm.example.com/view?entitlement=aw1&action=subscribe'))
-        self.assertEqual(access['manage'], [])
+        self.assertEqual(access['remove'], [])
         self.assertEqual([r['id'] for r in
                           aws_iam.requestable_roles(self.claims)], ['app-rw'])
         # Only http(s) URLs, and only claim values with an entitlement. The
@@ -281,7 +281,10 @@ class TestRoleSelectorShowsAccessLinks(_Base, BaseTestGenerator):
                       '&amp;action=subscribe"', html)
         self.assertIn('rel="noopener noreferrer"', html)
         # A visible button on the role the user has.
-        self.assertIn('>Manage access</a>', html)
+        self.assertIn('>Remove access</a>', html)
+        # One link to the access system per role, not two.
+        self.assertEqual(html.count('entitlement=ent%2Fro'), 1)
+        self.assertIn('window.confirm(', html)
         # A role without a request link is still listed.
         with self.app.test_request_context(), \
                 patch.object(aws_iam_views, 'current_user', self.user), \

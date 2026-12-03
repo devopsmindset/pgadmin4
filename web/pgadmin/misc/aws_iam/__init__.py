@@ -66,7 +66,9 @@ def _render(error=None, status=200):
             'expires': _expiry_text(aws_iam.credentials_info(role))
             if not refusal else None,
             'discover': role['discover'],
-            'manage': aws_iam.role_access(role, claims)['manage'],
+            'remove': aws_iam.role_access(role, claims)['remove'],
+            'groups': [v for v in role['claim_values']
+                       if v in (aws_iam._claim_values(claims) or set())],
         })
     requests = [{
         'label': role['label'],

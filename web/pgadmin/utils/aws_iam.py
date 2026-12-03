@@ -304,8 +304,8 @@ def _access_url(setting, claim_value):
 def role_access(role, claims):
     """Links to change the user's access to role (AWS_IAM_ACCESS_GROUPS):
     {'request': (claim value, URL) to ask for it when the token does not
-    satisfy its claim_values, or None; 'manage': [(claim value, URL)] for
-    each of its claim values the user has, to review or give it up}."""
+    satisfy its claim_values, or None; 'remove': [(claim value, URL)] for
+    each of its claim values the user has, to give that access up}."""
     values = _claim_values(claims) or set()
     has_role = bool(values.intersection(role['claim_values']))
     request = None
@@ -315,14 +315,14 @@ def role_access(role, claims):
             if url:
                 request = (value, url)
                 break
-    manage = []
+    remove = []
     for value in role['claim_values']:
         if value not in values:
             continue
-        url = _access_url('AWS_IAM_MANAGE_ACCESS_URL', value)
+        url = _access_url('AWS_IAM_REMOVE_ACCESS_URL', value)
         if url:
-            manage.append((value, url))
-    return {'request': request, 'manage': manage}
+            remove.append((value, url))
+    return {'request': request, 'remove': remove}
 
 
 _clients_lock = threading.Lock()
